@@ -34,7 +34,7 @@ description: 当用户已经选定并确认一条 APP 或线索正式口播文�
 2. 确认业务线、音色、语速、前贴状态和所有外部/付费授权。
 3. 使用用户已确认的`voice_id`、冻结正文和当前任务授权调`generation_moss_tts`；传`approved_in_current_task=true`、绑定“任务＋文案哈希＋voice_id＋版本”的幂等Key，以及[统一OAuth MCP适配](../../references/http-mcp-adapter.md)要求的任务/版本/阶段批次`generation_context`。最终旁白是正文唯一音轨，后续不改写正文或更换音色。
 4. 将Mossland返回的`output_id`传给`generation_qwen_asr`，取得真实词级/句级时间轴并人工听审；不能按字数估时生成正式计划。ASR使用独立幂等Key和独立阶段`generation_context`，网络重试仍复用原Key；明确失败只重试当前音频，状态不明时回查`generation_get_operation`。
-5. 按句子作用形成画面需求，固定调用`materials_search_segments(retrieval_mode=hybrid)`，从真实候选中选择配画并回查稳定身份；不读取需求报告或创意报告。MCP没有证明实际模式为hybrid时停止，不降级词法检索。
+5. 按句子作用形成画面需求，固定调用`materials_search_segments(retrieval_mode=hybrid)`，不读取需求报告或创意报告。按[混合素材检索就绪校验](../../references/http-mcp-adapter.md#混合素材检索就绪校验)核对同次响应，再从真实候选中选择配画并回查稳定身份。校验阻塞时保留已确认的配音、ASR 时间轴和听审结果，恢复后用原画面需求取得带就绪证明的批次。
 6. 明确产品主张的句组至少有一处同名`product_feature`且画面确实展示该功能的证据镜头，其余可以使用相关学习情境。产品证据不死卡素材大类：`04_产品演示`优先，带同名功能标签并明确展示真实产品界面的`06_空镜`也可使用；不能用其他功能冒充。
 7. 生成并校验混剪计划；正文配画全部静音，前贴如有则完整播放并保留原声。
 8. 将连续镜头计划的`source_sha256＋source_start_ms＋source_end_ms＋timeline_start_ms＋timeline_end_ms`、Mossland `output_id`和可选前贴身份映射给`generation_render_voiceover_video`；库内前贴只传稳定SHA-256，用户当前上传前贴传`output_id`，不传或复制`source_url`。生成工具在服务器内一次性取源并校验身份、HTTPS与等长区间。渲染幂等Key绑定计划哈希与版本，并传当前视频版本批次的`generation_context`。服务只保留Mossland正文旁白，正文不生成、烧录或内嵌字幕；前贴完整播放且保留原声。画面不足时返回素材选择，不用黑屏、冻结帧或末帧补时；渲染状态不明时只回查原requestId，不新建火山任务。
@@ -53,6 +53,6 @@ description: 当用户已经选定并确认一条 APP 或线索正式口播文�
 - 每个最终画面只能从当前句子的真实候选中选择，不能手写不存在的素材身份。
 - 前贴与正文旁白、画面时间轴不得重叠。
 - 自动 QA 通过不等于内容通过，必须完整人工听看。
-- `retrieval_mode=hybrid`是混剪硬门。素材MCP readiness必须证明查询Embedding和同模型片段向量均就绪；任一环节未就绪时本Skill保持阻塞，不使用`lexical_fusion`或词法召回替代。
+- 纯配音混剪使用通过就绪校验的 `hybrid` 候选；就绪校验失败时停在素材检索。
 - 正式合成由统一MCP的火山VOD异步剪辑Adapter执行；素材在服务端等队前导入为Vid，业务Agent不下载素材或运行本地ffmpeg。旁白仍只来自Mossland。系统本地TTS产物不得进入正式或试验混剪交付。
 - 最终MP4不得包含字幕流；同时不额外交付SRT、ASS或其他字幕源。

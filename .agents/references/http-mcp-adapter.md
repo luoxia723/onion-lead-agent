@@ -73,6 +73,12 @@
 
 ## 素材与生成路由
 
+### 混合素材检索就绪校验
+
+对每个 `materials_search_segments(retrieval_mode=hybrid)` 批次，在同一响应核对 `retrieval_mode=hybrid`、`readiness.status=ready`、`readiness.query_embedding_model_version` 与 `readiness.segment_embedding_model_version` 非空且相同，以及 `readiness.embedding_dimensions` 为正整数。该证明来自查询向量生成成功和服务端对片段向量的同模型、同维度校验。
+
+证明缺失、版本不一致或工具报错时，暂停使用该批候选，保留原工具错误和已完成的任务阶段。通过校验后，按当前 Skill 检查候选的语义分、关键词分、命中词和融合分，再回查入选素材的稳定身份和源时间范围。
+
 ### 纯配音混剪
 
 `generation_moss_tts` 生成最终旁白 → `generation_qwen_asr` 取真实时间轴 → `materials_search_segments(retrieval_mode=hybrid)` 批量建立候选 → `materials_get_segments` 回查稳定 ID、SHA-256和源区间 → `generation_render_voiceover_video` 以稳定哈希在服务器内取源并渲染。正文不生成、烧录或内嵌字幕；一条库内前贴传稳定哈希，任务上传前贴传`output_id`。

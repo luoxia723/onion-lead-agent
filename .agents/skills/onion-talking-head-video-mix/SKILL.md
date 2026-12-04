@@ -41,7 +41,7 @@ description: 当用户要把素材库或当前上传的真人/数字人口播母
 4. 冻结母片、原声、哈希、文案和真实时间轴；不改真人说话内容。批量生成时确认是“同一真人换配画”还是“多个真人分别制作”。
 5. 确认零或一条前贴；如有，完整播放并保留原声，正文整体顺延。
 6. 先规划必须保留真人的区间，再确定适合配画的产品动作、场景、证明或抽象概念。
-7. 每个配画语义段固定使用`materials_search_segments(retrieval_mode=hybrid)`；从真实候选中终选并回查素材事实，没有合格候选时保留真人。
+7. 每个配画语义段固定使用`materials_search_segments(retrieval_mode=hybrid)`；按[混合素材检索就绪校验](../../references/http-mcp-adapter.md#混合素材检索就绪校验)核对同次响应，再从真实候选中终选并回查素材事实，没有合格候选时保留真人。
 8. 多版本避开近期和本批重复素材，并对合理配画位置做有限差异；不能只换素材但复制完全相同的切点。
 9. 生成并校验一份完整混剪计划；业务线、母片和CTA检查直接写入计划，不额外生成入口记录。配画静音，时间范围不重叠、不越界。
 10. 素材库母片传`master_sha256`，静音配画逐条传稳定`source_sha256`及等长的真实源/目标区间；库内前贴只传稳定SHA-256，用户当前上传母片或前贴传`output_id`。不得传或复制短时`source_url`；`generation_render_talking_head_video`在服务器内一次性取源并校验身份、HTTPS与区间。传当前任务授权、绑定计划哈希/母片哈希/版本的幂等Key，以及[统一OAuth MCP适配](../../references/http-mcp-adapter.md)要求的当前视频版本批次`generation_context`。明确终态失败只由服务器重试当前视频，状态不明时用`generation_get_operation`续查原requestId，不新建火山任务。立即下载MP4与工具返回的ASS字幕产物，分别校验SHA-256，再完成自动技术检查和人工完整听看。
